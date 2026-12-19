@@ -11,6 +11,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -22,7 +24,7 @@ jobs:
 
       - name: Check AyuGram Desktop release
         run: |
-          LATEST_TAG=$(curl -s https://api.github.com/repos/AyuGram/AyuGramDesktop/releases/latest | jq -r '.tag_name // empty')
+          LATEST_TAG=$(curl -sSL -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/AyuGram/AyuGramDesktop/releases/latest | jq -r 'if type == "object" then .tag_name // empty else empty end')
           if [ -n "$LATEST_TAG" ]; then
             VERSION=${LATEST_TAG#v}
             TARGET_EBUILD="net-im/ayugram-desktop/ayugram-desktop-${VERSION}.ebuild"
@@ -37,7 +39,7 @@ jobs:
 
       - name: Check ElyPrismLauncher release
         run: |
-          LATEST_TAG=$(curl -s https://api.github.com/repos/ElyPrismLauncher/Launcher/releases/latest | jq -r '.tag_name // empty')
+          LATEST_TAG=$(curl -sSL -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/ElyPrismLauncher/Launcher/releases/latest | jq -r 'if type == "object" then .tag_name // empty else empty end')
           if [ -n "$LATEST_TAG" ]; then
             VERSION=${LATEST_TAG#v}
             TARGET_EBUILD="games-action/elyprismlauncher/elyprismlauncher-${VERSION}.ebuild"
@@ -64,7 +66,7 @@ jobs:
 
       - name: Check OpenCode release
         run: |
-          LATEST_TAG=$(curl -s https://api.github.com/repos/anomalyco/opencode/releases/latest | jq -r '.tag_name // empty')
+          LATEST_TAG=$(curl -sSL -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/anomalyco/opencode/releases/latest | jq -r 'if type == "object" then .tag_name // empty else empty end')
           if [ -n "$LATEST_TAG" ]; then
             VERSION=${LATEST_TAG#v}
             TARGET_EBUILD="dev-util/opencode/opencode-${VERSION}.ebuild"
@@ -91,7 +93,7 @@ jobs:
 
       - name: Check Vesktop release
         run: |
-          LATEST_TAG=$(curl -s https://api.github.com/repos/Vencord/Vesktop/releases/latest | jq -r '.tag_name // empty')
+          LATEST_TAG=$(curl -sSL -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/Vencord/Vesktop/releases/latest | jq -r 'if type == "object" then .tag_name // empty else empty end')
           if [ -n "$LATEST_TAG" ]; then
             VERSION=${LATEST_TAG#v}
             TARGET_EBUILD="net-im/vesktop/vesktop-${VERSION}.ebuild"
@@ -119,8 +121,13 @@ jobs:
 
       - name: Check Thorium release
         run: |
-          REL=$(curl -s "https://api.github.com/repos/Alex313031/Thorium/releases?per_page=50" \
-            | jq -c '[.[] | select(.assets | map(.name | endswith("_AVX2.deb")) | any)][0] // empty')
+          RESPONSE=$(curl -sSL -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/Alex313031/Thorium/releases?per_page=50")
+          if ! echo "$RESPONSE" | jq -e 'type == "array"' >/dev/null 2>&1; then
+            echo "Unexpected response from GitHub API for Thorium:"
+            echo "$RESPONSE" | jq -r '.message // .' 2>/dev/null || echo "$RESPONSE"
+            exit 0
+          fi
+          REL=$(echo "$RESPONSE" | jq -c '[.[] | select((.assets // []) | map(.name | endswith("_AVX2.deb")) | any)][0] // empty')
           if [ -z "$REL" ]; then
             echo "No Thorium release with AVX2 deb found."
             exit 0
