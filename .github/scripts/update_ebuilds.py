@@ -16,7 +16,7 @@ from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGES = {
-    'ayugram-desktop': ('net-im', 'AyuGram/AyuGramDesktop', 'v', 'git'),
+    'ayugram-desktop': ('net-im', 'AyuGram/AyuGramDesktop', 'v', 'ayugram'),
     'elyprismlauncher': ('games-action', 'ElyPrismLauncher/Launcher', '', 'asset'),
     'opencode': ('dev-util', 'anomalyco/opencode', 'v', 'archive'),
     'vesktop': ('net-im', 'Vencord/Vesktop', 'v', 'archive'),
@@ -119,8 +119,11 @@ def latest_release(name):
 
 def distfile(name, version):
     mode = PACKAGES[name][3]
-    if mode == 'git':
-        return None
+    if mode == 'ayugram':
+        # Earlier recipes fetch git submodules rather than release archives.
+        if version_key(version) < version_key('7.6.0'):
+            return None
+        return f'AyuGramDesktop-{version}-full.tar.gz'
     suffix = '-AVX2.deb' if mode == 'deb' else '.tar.gz'
     return f'{name}-{version}{suffix}'
 
@@ -186,19 +189,21 @@ def update_package(root, name, apply=False):
         raise UpdateError(f'Invalid template {previous.name}: {check.stderr}')
     filename = distfile(name, version)
     url = None
-    if mode == 'asset':
+    if mode == 'ayugram':
+        url = release_asset(release, filename)
+    elif mode == 'asset':
         url = release_asset(release, f'PineconeMC-{version}.tar.gz')
     elif mode == 'deb':
         url = release_asset(release, f'thorium-browser_{version}_AVX2.deb')
     elif mode == 'archive':
         url = f'https://github.com/{repo}/archive/refs/tags/{release["tag_name"]}.tar.gz'
     if not apply:
-        return f'{name}: would add {version}' + (' (masked, packaging review required)' if mode == 'git' else '')
+        return f'{name}: would add {version}' + (' (masked, packaging review required)' if mode == 'ayugram' else '')
     if filename:
         entry = manifest_entry(url, filename)
         manifest = directory / 'Manifest'
         atomic_write(manifest, merge_manifest(manifest.read_text() if manifest.exists() else '', entry))
-    else:
+    if mode == 'ayugram':
         # AyuGram changes its CMake/submodule layout between releases. A copied
         # recipe is a candidate, not a verified build; keep it masked until fixed.
         mask = root / 'profiles/package.mask'
@@ -208,7 +213,7 @@ def update_package(root, name, apply=False):
             atomic_write(mask, text.rstrip() + f'\n\n# Automated AyuGram candidate; verify packaging before unmasking.\n{atom}\n')
     # Publish the recipe last, after its manifest or mask is ready.
     atomic_write(target, recipe)
-    return f'{name}: added {version}' + (' (masked, packaging review required)' if mode == 'git' else '')
+    return f'{name}: added {version}' + (' (masked, packaging review required)' if mode == 'ayugram' else '')
 
 
 def main(argv=None):

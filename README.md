@@ -21,13 +21,19 @@ new recipes and their manifest entries. The manual GitHub workflow also has a
 dry_run input. Checking an already packaged release does not rewrite its files.
 
 Overlay checks run on pushes and pull requests. They validate the updater's
-regression tests, ebuild shell syntax, metadata XML and DIST coverage/checksum
-format for the packages handled by the updater. They do not download every old
-distfile, resolve all optional dependencies, or compile the applications.
+regression tests, shell syntax and metadata XML for every package, and Manifest
+checksum formatting. DIST coverage is checked for the packages handled by the
+updater. CI does not download every old distfile, resolve all optional
+dependencies, or compile the applications.
 
-AyuGram 7.6.0 is masked: its automatically copied 7.2.9 recipe references removed
-CMake/rlottie files and does not handle the newer Rust, Markdown and speech
-dependencies. New automatically copied AyuGram candidates are also masked.
-Update the packaging and verify the build before removing a candidate's mask
-from profiles/package.mask. A successful release check alone is not evidence
-that a new upstream source layout builds with the previous recipe.
+AyuGram 7.6.0 uses the complete upstream release archive with versioned Rust
+dependencies, a system CppGir generator, and separate tinyasr, tinylid, tmath and
+tmarkdown libraries. Its widget helper builds with Cargo's frozen/offline mode.
+The overlay also provides the matching tg_owt snapshot and SRTP 2.8.3 with
+OpenSSL support; Abseil 20260107.1 or newer comes from the Gentoo repository.
+
+Automatically copied AyuGram candidates remain masked. The updater requires
+the complete source asset and records its hashes before publishing a recipe.
+Review source/dependency pins and verify the build before removing a candidate's
+mask from profiles/package.mask. A successful release check alone does not
+establish that a new source layout builds with the previous recipe.

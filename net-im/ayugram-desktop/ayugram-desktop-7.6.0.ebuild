@@ -1,59 +1,91 @@
-# Copyright 2026 Gentoo Authors
+# Copyright 2026-2027 Gentoo Authors
 # Distributed under the terms of the GNU General Public License v2
 
 EAPI=8
 
-PYTHON_COMPAT=( python3_{11..14} )
+RUST_MIN_VER="1.99.1"
+CRATES="
+	autocfg@1.5.1
+	num-integer@0.1.47
+	phf@0.13.1
+	phf_shared@0.13.1
+	proc-macro2@1.0.107
+	quote@1.0.47
+	rustc-hash@2.1.3
+	seq-macro@0.3.6
+	serde@1.0.229
+	serde_core@1.0.229
+	serde_derive@1.0.229
+	siphasher@1.0.4
+	syn@2.0.119
+	syn@3.0.10
+	tinyvec@1.13.3
+	unicode-ident@1.0.27
+	xsum@0.1.6
+"
+REGRESS_COMMIT="7c02c03a8a8c2fbddb74c167f15c3875247ebb69"
 
-inherit xdg cmake python-any-r1 flag-o-matic optfeature toolchain-funcs git-r3
+PYTHON_COMPAT=( python3_{12..15} )
 
-DESCRIPTION="Desktop Telegram client with good customization and Ghost mode."
+inherit cargo xdg cmake python-any-r1 flag-o-matic optfeature toolchain-funcs
+
+DESCRIPTION="Desktop Telegram client with customization and Ghost mode"
 HOMEPAGE="https://github.com/AyuGram/AyuGramDesktop"
 
-# TODO: https://github.com/AyuGram/AyuGramDesktop/archive/refs/tags/v${PV}.tar.gz -> ${P}.tar.gz
-EGIT_REPO_URI="https://github.com/AyuGram/AyuGramDesktop.git"
-EGIT_COMMIT="v${PV}"
+MY_P="AyuGramDesktop-${PV}-full"
+SRC_URI="
+	https://github.com/AyuGram/AyuGramDesktop/releases/download/v${PV}/${MY_P}.tar.gz
+	https://github.com/UnigramDev/regress/archive/${REGRESS_COMMIT}.tar.gz -> regress-${REGRESS_COMMIT}.gh.tar.gz
+	${CARGO_CRATE_URIS}
+"
+S="${WORKDIR}/${MY_P}"
 
-LICENSE="BSD GPL-3-with-openssl-exception LGPL-2+"
+LICENSE="BSD GPL-3-with-openssl-exception LGPL-2+ MIT MPL-2.0 Unicode-3.0"
 SLOT="0"
-KEYWORDS=""
+KEYWORDS="~amd64"
 
 IUSE="dbus enchant +fonts +libdispatch lto screencast wayland webkit +X"
 
 CDEPEND="
 	!net-im/telegram-desktop-bin
 	app-arch/lz4:=
-	app-text/cmark-gfm:=
-	dev-cpp/abseil-cpp:=
+	~app-text/tmarkdown-0_p20261203:=
+	>=dev-cpp/abseil-cpp-20260107.1:=
 	dev-cpp/ada:=
 	dev-cpp/cld3:=
-	>=dev-cpp/glibmm-2.77:2.68
 	dev-cpp/toomanycooks
 	dev-libs/libfido2:=
 	sys-apps/hwloc:=
 	dev-libs/glib:2
 	dev-libs/openssl:=
-	>=dev-libs/protobuf-21.12
+	>=dev-libs/protobuf-21.12:=
+	~dev-libs/tmath-0_p20261203:=
 	dev-libs/qr-code-generator:=
 	dev-libs/xxhash
-	>=dev-qt/qtbase-6.5:6=[dbus?,gui,network,opengl,ssl,wayland?,widgets,X?]
-	>=dev-qt/qtimageformats-6.5:6
-	>=dev-qt/qtsvg-6.5:6
+	>=dev-qt/qtbase-6.11:6=[dbus?,gui,network,opengl,ssl,wayland?,widgets,X?]
+	>=dev-qt/qtimageformats-6.11:6
+	>=dev-qt/qtsvg-6.11:6
+	>=gui-libs/tlottie-1.0.6:=
 	media-libs/libjpeg-turbo:=
+	media-libs/libyuv:=
 	media-libs/openal
 	media-libs/opus
-	media-libs/rnnoise
-	>=media-libs/tg_owt-0_pre20241202:=[screencast=,X=]
-	>=media-video/ffmpeg-6:=[opus,vpx]
+	media-libs/rnnoise:=
+	~media-libs/tinyasr-0_p20261211:=
+	~media-libs/tinylid-0_p20261123:=
+	~media-libs/tg_owt-0_pre20261225:=[screencast=,X=]
+	>=media-video/ffmpeg-6:=[opus,vpx,x264]
 	net-libs/tdlib:=[tde2e]
+	>=net-libs/wallet-engine-telegram-0.0.7_p20261122:=
+	x11-libs/pango
 	virtual/minizip:=
 	kde-frameworks/kcoreaddons:6
-	!enchant? ( >=app-text/hunspell-1.7:= )
+	>=app-text/hunspell-1.7:=
 	enchant? ( app-text/enchant:= )
 	libdispatch? ( dev-libs/libdispatch )
 	webkit? ( wayland? (
-		>=dev-qt/qtdeclarative-6.5:6
-		>=dev-qt/qtwayland-6.5:6[compositor(+),qml]
+		>=dev-qt/qtdeclarative-6.11:6
+		>=dev-qt/qtwayland-6.11:6[compositor(+),qml]
 	) )
 	X? (
 		x11-libs/libxcb:=
@@ -64,7 +96,7 @@ RDEPEND="${CDEPEND}
 	webkit? ( || ( net-libs/webkit-gtk:4.1 net-libs/webkit-gtk:6 ) )
 "
 DEPEND="${CDEPEND}
-	>=dev-cpp/cppgir-2.0_p20240315
+	>=dev-cpp/cppgir-2.0_p20260321
 	>=dev-cpp/ms-gsl-4.1.0
 	dev-cpp/expected
 	dev-cpp/expected-lite
@@ -72,20 +104,27 @@ DEPEND="${CDEPEND}
 "
 BDEPEND="
 	${PYTHON_DEPS}
-	>=dev-build/cmake-3.16
-	>=dev-cpp/cppgir-2.0_p20240315
+	>=dev-build/cmake-3.25
+	>=dev-cpp/cppgir-2.0_p20260321
 	>=dev-libs/gobject-introspection-1.82.0-r2
-	dev-util/gdbus-codegen
+	dev-qt/qtshadertools:6
+	>=dev-util/gdbus-codegen-2.80.5-r1
 	virtual/pkgconfig
 	wayland? ( dev-util/wayland-scanner )
 "
 
 PATCHES=(
-	"${FILESDIR}"/tdesktop-6.3.2-loosen-minizip.patch
+	"${FILESDIR}"/ayugram-7.6.0-system-build.patch
+	"${FILESDIR}"/ayugram-7.6.0-system-libyuv.patch
 )
 
 src_unpack() {
-	git-r3_src_unpack
+	cargo_src_unpack
+}
+
+pkg_setup() {
+	python-any-r1_pkg_setup
+	rust_pkg_setup
 }
 
 pkg_pretend() {
@@ -100,45 +139,43 @@ pkg_pretend() {
 }
 
 src_prepare() {
-	find -type f \( -name 'CMakeLists.txt' -o -name '*.cmake' \) \
-		\! -path './cmake/external/qt/package.cmake' \
-		-print0 | xargs -0 sed -i \
-		-e '/pkg_check_modules(/s/[^ ]*)/REQUIRED &/' \
-		-e '/find_package(/s/)/ REQUIRED)/' \
-		-e '/find_library(/s/)/ REQUIRED)/' || die
+	local library
+	for library in lz4 xxhash; do
+		sed -e '/find_package(\(lz4\|xxHash\) /d' \
+			-e '/pkg_check_modules(/s/IMPORTED_TARGET/REQUIRED IMPORTED_TARGET/' \
+			-i cmake/external/${library}/CMakeLists.txt || die
+	done
 
-	sed -e '/find_package(lz4 /d' -i cmake/external/lz4/CMakeLists.txt || die
-	sed -e '/find_package(Opus /d' -i cmake/external/opus/CMakeLists.txt || die
-	sed -e '/find_package(xxHash /d' -i cmake/external/xxhash/CMakeLists.txt || die
-	sed -e '/find_package(cmark-gfm\(-extensions\)\? /d' -i cmake/external/cmark_gfm/CMakeLists.txt || die
-	sed -e '/find_package(minizip /d' -i cmake/external/minizip/CMakeLists.txt || die
-
-	local keep=(
-		rlottie
-		libprisma
-		tgcalls
-		xdg-desktop-portal
-		MicroTeX
-	)
-	for x in Telegram/ThirdParty/*; do
-		has "${x##*/}" "${keep[@]}" || rm -r "${x}" || die
+	local keep=( libprisma tgcalls twidget widget-sandbox nova-safe xdg-desktop-portal zxcvbn )
+	local directory
+	for directory in Telegram/ThirdParty/*; do
+		has "${directory##*/}" "${keep[@]}" || rm -r "${directory}" || die
 	done
 
 	if ! use dbus; then
 		sed -e '/find_package(Qt[^ ]* OPTIONAL_COMPONENTS/s/DBus *//' \
 			-i cmake/external/qt/package.cmake || die
 	fi
-
+	if ! use libdispatch; then
+		: > cmake/external/dispatch/CMakeLists.txt || die
+	fi
 	if ! use webkit || ! use wayland; then
 		sed -e 's/QT_CONFIG(wayland_compositor_quick)/0/' \
 			-i Telegram/lib_webview/webview/platform/linux/webview_linux_compositor.h || die
 	fi
 
-	rm Telegram/ThirdParty/rlottie/CMakeLists.txt || die
-	rm cmake/external/glib/cppgir/expected-lite/example/CMakeLists.txt || die
-	rm cmake/external/glib/cppgir/expected-lite/test/CMakeLists.txt || die
-	rm cmake/external/glib/cppgir/expected-lite/CMakeLists.txt || die
-
+	# The generated Gio headers use cppgir's C++23 std::expected bindings.
+	sed -e 's/set(MAXIMUM_CXX_STANDARD cxx_std_20)/set(MAXIMUM_CXX_STANDARD cxx_std_23)/' \
+		-i cmake/init_target.cmake || die
+	# Use the declared Rust git crate from DISTDIR without network access.
+	sed -e 's/^name = "regress"$/name = "regress-prisma"/' \
+		-i "${WORKDIR}/regress-${REGRESS_COMMIT}/Cargo.toml" || die
+	local regress_git="git = \"https://github.com/UnigramDev/regress\", rev = \"${REGRESS_COMMIT}\""
+	local regress_path="package = \"regress-prisma\", path = \"${WORKDIR}/regress-${REGRESS_COMMIT}\""
+	sed -e "s@${regress_git}@${regress_path}@" \
+		-i Telegram/ThirdParty/twidget/rust/crates/helper/Cargo.toml \
+		Telegram/ThirdParty/libprisma/rust/Cargo.toml || die
+	cargo_update_crates Telegram/ThirdParty/twidget/rust/Cargo.toml
 	cmake_src_prepare
 }
 
@@ -171,10 +208,16 @@ src_configure() {
 		-DCMAKE_REQUIRE_FIND_PACKAGE_Qt6QuickWidgets=${use_webkit_wayland}
 		-DCMAKE_REQUIRE_FIND_PACKAGE_Qt6WaylandCompositor=${use_webkit_wayland}
 		-DDESKTOP_APP_DISABLE_QT_PLUGINS=ON
-		-DDESKTOP_APP_DISABLE_X11_INTEGRATION=$(usex !X)
-		-DDESKTOP_APP_USE_ENCHANT=$(usex enchant)
+		-DDESKTOP_APP_USE_HUNSPELL_ONLY=$(usex !enchant)
 		-DDESKTOP_APP_USE_PACKAGED_FONTS=$(usex !fonts)
-		-DDESKTOP_APP_USE_LIBDISPATCH=$(usex libdispatch)
+		-DCMAKE_REQUIRE_FIND_PACKAGE_tl-expected=ON
+		-DCMAKE_REQUIRE_FIND_PACKAGE_Microsoft.GSL=ON
+		-DCMAKE_REQUIRE_FIND_PACKAGE_range-v3=ON
+		-DCMAKE_REQUIRE_FIND_PACKAGE_TooManyCooks=ON
+		-DCMAKE_REQUIRE_FIND_PACKAGE_KF6CoreAddons=ON
+		-DCMAKE_DISABLE_FIND_PACKAGE_KF6WindowSystem=ON
+		-DDESKTOP_APP_WALLET_ENGINE_LIBRARY="${ESYSROOT}/usr/$(get_libdir)/libwallet_engine-telegram.so"
+		-DDESKTOP_APP_WALLET_ENGINE_INCLUDE_DIR="${ESYSROOT}/usr/include/wallet_engine-telegram"
 	)
 
 	if [[ -n ${MY_TDESKTOP_API_ID} && -n ${MY_TDESKTOP_API_HASH} ]]; then
@@ -194,8 +237,12 @@ src_configure() {
 }
 
 src_compile() {
-	cmake_build
-	cmake_build
+	local -a generators
+	mapfile -t generators < <("${CMAKE_BINARY}" --build "${BUILD_DIR}" -t help | sed -n '/^[^/]*_cppgir:/s/:.*//p')
+	if [[ ${#generators[@]} -gt 0 ]]; then
+		cargo_env cmake_build "${generators[@]}"
+	fi
+	cargo_env cmake_build
 }
 
 pkg_postinst() {

@@ -173,11 +173,44 @@ class UpdateTests(unittest.TestCase):
         (directory / 'ayugram-desktop-7.2.9.ebuild').write_text('EAPI=8\n')
         mask = self.root / 'profiles/package.mask'
         mask.write_text('# Existing policy\n=net-im/other-1.0\n')
-        with patch.object(updater, 'latest_release', return_value={'tag_name': 'v7.6.0'}):
-            updater.update_package(self.root, 'ayugram-desktop', apply=True)
+        release = {'tag_name': 'v7.6.0', 'assets': [{
+            'name': 'AyuGramDesktop-7.6.0-full.tar.gz',
+            'browser_download_url': 'https://github.com/example/full.tar.gz',
+        }]}
+        with patch.object(updater, 'latest_release', return_value=release):
+            with patch.object(updater, 'manifest_entry', return_value=entry('AyuGramDesktop-7.6.0-full.tar.gz')) as download:
+                updater.update_package(self.root, 'ayugram-desktop', apply=True)
+        download.assert_called_once_with('https://github.com/example/full.tar.gz', 'AyuGramDesktop-7.6.0-full.tar.gz')
         self.assertTrue((directory / 'ayugram-desktop-7.6.0.ebuild').exists())
         self.assertIn('=net-im/other-1.0', mask.read_text().splitlines())
         self.assertIn('=net-im/ayugram-desktop-7.6.0', mask.read_text().splitlines())
+        self.assertIn(entry('AyuGramDesktop-7.6.0-full.tar.gz'), (directory / 'Manifest').read_text())
+        self.assertEqual(check_overlay.check_overlay(self.root), [])
+
+    def test_ayugram_without_full_source_archive_is_not_published(self):
+        directory = self.root / 'net-im/ayugram-desktop'
+        directory.mkdir(parents=True)
+        (directory / 'ayugram-desktop-7.6.0.ebuild').write_text('EAPI=8\n')
+        release = {'tag_name': 'v7.7.0', 'assets': []}
+        with patch.object(updater, 'latest_release', return_value=release):
+            with self.assertRaisesRegex(updater.UpdateError, 'Release asset not found'):
+                updater.update_package(self.root, 'ayugram-desktop', apply=True)
+        self.assertFalse((directory / 'ayugram-desktop-7.7.0.ebuild').exists())
+        self.assertFalse((directory / 'Manifest').exists())
+
+    def test_ayugram_distfiles_match_archive_and_legacy_git_recipes(self):
+        self.assertIsNone(updater.distfile('ayugram-desktop', '7.2.9'))
+        self.assertEqual(updater.distfile('ayugram-desktop', '7.6.0'), 'AyuGramDesktop-7.6.0-full.tar.gz')
+
+    def test_overlay_check_covers_packages_without_automatic_updates(self):
+        directory = self.root / 'media-libs/tinyasr'
+        directory.mkdir(parents=True)
+        recipe = directory / 'tinyasr-0_p20261211.ebuild'
+        recipe.write_text('EAPI=8\nsrc_compile() {\n')
+        (directory / 'Manifest').write_text('DIST tinyasr.tar.gz 10 BLAKE2B invalid SHA512 invalid\n')
+        errors = check_overlay.check_overlay(self.root)
+        self.assertTrue(any('tinyasr-0_p20261211.ebuild:' in error for error in errors))
+        self.assertTrue(any('tinyasr/Manifest: malformed DIST entry' in error for error in errors))
 
     def test_one_upstream_failure_does_not_skip_remaining_packages(self):
         def update(root, name, apply):

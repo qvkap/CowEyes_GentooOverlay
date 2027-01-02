@@ -1,0 +1,29 @@
+Use the packaged cppgir and build Rust dependencies offline.
+
+--- a/cmake/external/glib/CMakeLists.txt
++++ b/cmake/external/glib/CMakeLists.txt
+@@ -21,12 +21,7 @@
+     GLIB_VERSION_MAX_ALLOWED=GLIB_VERSION_2_56
+ )
+ 
+-block()
+-    set(BUILD_TESTING OFF)
+-    set(BUILD_DOC OFF)
+-    set(BUILD_EXAMPLES OFF)
+-    add_subdirectory(cppgir EXCLUDE_FROM_ALL)
+-endblock()
++find_package(CppGir REQUIRED GLOBAL)
+ 
+ include(generate_cppgir.cmake)
+ 
+--- a/Telegram/cmake/build_widget_helper_rust.cmake
++++ b/Telegram/cmake/build_widget_helper_rust.cmake
+@@ -46,7 +46,7 @@
+ function(build depfile)
+     run("${CMAKE_COMMAND}" -E env ${environment}
+         # As a static library alone: with the crate's rlib type beside it cargo leaves out link-time optimisation.
+-        "${HELPER_CARGO}" rustc --release --locked
++        "${HELPER_CARGO}" rustc --release --frozen
+         --package twidget_helper_ffi --lib --crate-type staticlib
+         ${ARGN}
+         --config profile.release.overflow-checks=true
