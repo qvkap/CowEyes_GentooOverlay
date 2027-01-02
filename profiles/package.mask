@@ -1,0 +1,5 @@
+# 2027-01-02: The copied 7.2.9 recipe is incompatible with the 7.6.0 sources.
+# src_prepare references removed cmark_gfm/rlottie files, prunes required widget
+# dependencies, and does not package the new Rust, Markdown and speech libraries.
+# Keep masked until the recipe has been updated and its build verified.
+=net-im/ayugram-desktop-7.6.0
