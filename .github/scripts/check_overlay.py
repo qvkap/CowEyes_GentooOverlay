@@ -21,8 +21,8 @@ def check_overlay(root):
                     errors.append(f'{metadata.relative_to(root)}: invalid maintainer email')
         except ET.ParseError as exc:
             errors.append(f'{metadata.relative_to(root)}: {exc}')
-    for name, (category, _, _, _) in PACKAGES.items():
-        directory = root / category / name
+    for directory in sorted({path.parent for path in root.glob('*/*/*.ebuild')}):
+        name = directory.name
         entries = {}
         manifest = directory / 'Manifest'
         if manifest.exists():
@@ -48,7 +48,7 @@ def check_overlay(root):
             version = re.sub(r'-r[0-9]+$', '', version)
             if version == '9999':
                 continue
-            filename = distfile(name, version)
+            filename = distfile(name, version) if name in PACKAGES else None
             if filename and filename not in entries:
                 errors.append(f'{ebuild.relative_to(root)}: missing DIST {filename} in Manifest')
     return errors

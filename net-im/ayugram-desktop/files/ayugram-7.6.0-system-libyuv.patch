@@ -1,0 +1,12 @@
+Use the system libyuv headers with the packaged tg_owt.
+
+--- a/Telegram/ThirdParty/tgcalls/tgcalls/desktop_capturer/DesktopCaptureSourceManager.cpp
++++ b/Telegram/ThirdParty/tgcalls/tgcalls/desktop_capturer/DesktopCaptureSourceManager.cpp
+@@ -13 +13 @@
+-#include "third_party/libyuv/include/libyuv.h"
++#include <libyuv.h>
+--- a/Telegram/ThirdParty/tgcalls/tgcalls/desktop_capturer/DesktopCaptureSourceHelper.cpp
++++ b/Telegram/ThirdParty/tgcalls/tgcalls/desktop_capturer/DesktopCaptureSourceHelper.cpp
+@@ -27 +27 @@
+-#include "third_party/libyuv/include/libyuv.h"
++#include <libyuv.h>

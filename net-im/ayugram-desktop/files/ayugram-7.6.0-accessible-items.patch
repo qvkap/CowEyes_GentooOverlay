@@ -1,0 +1,8 @@
+Include the complete accessibility item type before allocating it.
+
+--- a/Telegram/lib_ui/ui/rp_widget.h
++++ b/Telegram/lib_ui/ui/rp_widget.h
+@@ -9,2 +9,3 @@
+ #include "base/unique_qptr.h"
++#include "ui/accessible/ui_accessible_item.h"
+ #include "ui/style/style_core_direction.h"

@@ -1,0 +1,14 @@
+Include complete types before constructing unique_ptr default arguments.
+
+--- a/Telegram/SourceFiles/main/main_account.h
++++ b/Telegram/SourceFiles/main/main_account.h
+@@ -10,2 +10,3 @@
+ #include "base/weak_ptr.h"
++#include "main/main_session_settings.h"
+ #include "mtproto/mtp_instance.h"
+--- a/Telegram/SourceFiles/history/view/history_view_element.h
++++ b/Telegram/SourceFiles/history/view/history_view_element.h
+@@ -12,2 +12,3 @@
+ #include "base/weak_ptr.h"
++#include "history/view/media/history_view_media.h"
+ #include "history/view/history_view_object.h"
