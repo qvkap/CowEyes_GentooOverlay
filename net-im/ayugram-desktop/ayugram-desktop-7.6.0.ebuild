@@ -116,6 +116,7 @@ BDEPEND="
 PATCHES=(
 	"${FILESDIR}"/ayugram-7.6.0-system-build.patch
 	"${FILESDIR}"/ayugram-7.6.0-system-libyuv.patch
+	"${FILESDIR}"/ayugram-7.6.0-accessible-items.patch
 )
 
 src_unpack() {
