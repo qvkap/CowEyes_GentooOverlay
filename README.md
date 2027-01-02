@@ -31,6 +31,19 @@ dependencies, a system CppGir generator, and separate tinyasr, tinylid, tmath an
 tmarkdown libraries. Its widget helper builds with Cargo's frozen/offline mode.
 The overlay also provides the matching tg_owt snapshot and SRTP 2.8.3 with
 OpenSSL support; Abseil 20260107.1 or newer comes from the Gentoo repository.
+The recipe includes fixes for complete C++ types, Pango thread initialization
+and SQLite UDF proxy initialization with assertions disabled.
+
+A full amd64 build was verified on 2027-01-02 with clang/libc++ 23.1.6, Rust
+1.99.1, Qt 6.12.1, C++23, -O2 and ThinLTO. The tested USE flags were dbus, fonts,
+libdispatch, lto and wayland, with X, enchant, screencast and webkit disabled.
+Validation covered 50 dependency tests, SQLite UDF callbacks with and without
+assertions, runtime symbol resolution for AyuGram and TelegramWidgetHelper,
+CLI version/help, and startup with isolated profiles using offscreen and native
+Wayland backends. AyuGram registers no CTest cases; the startup checks do not
+validate authenticated messaging, calls or widgets. Dependencies were built in
+a staging area; normal installation still requires Portage to update the
+declared dependencies and rebuild their affected consumers.
 
 Automatically copied AyuGram candidates remain masked. The updater requires
 the complete source asset and records its hashes before publishing a recipe.

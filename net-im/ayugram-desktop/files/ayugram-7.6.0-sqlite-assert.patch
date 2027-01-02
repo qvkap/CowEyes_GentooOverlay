@@ -1,0 +1,13 @@
+Initialize the SQLite UDF proxy even when assertions are disabled.
+
+--- a/Telegram/SourceFiles/ayu/libs/sqlite/sqlite_orm.h
++++ b/Telegram/SourceFiles/ayu/libs/sqlite/sqlite_orm.h
+@@ -17421,6 +17421,6 @@
+         // safety net of doing a triple check at runtime
+         inline void proxy_assert_args_count(sqlite3_context* context, int argsCount) {
+-            udf_proxy* proxy;
+-            assert((proxy = static_cast<udf_proxy*>(sqlite3_user_data(context))) != nullptr);
++            udf_proxy* proxy = static_cast<udf_proxy*>(sqlite3_user_data(context));
++            assert(proxy != nullptr);
+             assert_args_count(proxy, argsCount);
+             (void)context;

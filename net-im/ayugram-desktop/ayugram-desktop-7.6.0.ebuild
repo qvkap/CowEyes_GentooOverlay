@@ -119,6 +119,7 @@ PATCHES=(
 	"${FILESDIR}"/ayugram-7.6.0-accessible-items.patch
 	"${FILESDIR}"/ayugram-7.6.0-pango-ring.patch
 	"${FILESDIR}"/ayugram-7.6.0-complete-types.patch
+	"${FILESDIR}"/ayugram-7.6.0-sqlite-assert.patch
 )
 
 src_unpack() {
