@@ -2,7 +2,7 @@
 # Distributed under the terms of the GNU General Public License v2
 EAPI=8
 
-inherit desktop xdg
+inherit desktop wrapper xdg
 
 DESCRIPTION="All-in-one voice and text chat for gamers with Vencord Preinstalled (built from source)"
 HOMEPAGE="https://github.com/Vencord/Vesktop"
