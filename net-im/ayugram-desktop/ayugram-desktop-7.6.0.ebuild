@@ -117,6 +117,7 @@ PATCHES=(
 	"${FILESDIR}"/ayugram-7.6.0-system-build.patch
 	"${FILESDIR}"/ayugram-7.6.0-system-libyuv.patch
 	"${FILESDIR}"/ayugram-7.6.0-accessible-items.patch
+	"${FILESDIR}"/ayugram-7.6.0-pango-ring.patch
 )
 
 src_unpack() {

@@ -1,0 +1,12 @@
+Define the Pango thread state constructor after its owned Ring is complete.
+
+--- a/Telegram/lib_ui/ui/text/text_shaper_pango.cpp
++++ b/Telegram/lib_ui/ui/text/text_shaper_pango.cpp
+@@ -462,2 +462,3 @@
+ struct PerThread {
++	PerThread();
+ 	~PerThread();
+@@ -1338 +1339,3 @@
++PerThread::PerThread() = default;
++
+ PerThread::~PerThread() {
